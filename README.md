@@ -322,5 +322,5 @@ gpg_backup/
 - **`primary_secret.asc`**: The most critical file. This is your primary secret key. Store it with extreme care.
 - **`subkeys_secret.asc`**: The secret keys for your daily-use subkeys.
 - **`public.asc`**: Your public key (primary + subkeys), which you can distribute to others.
-- **`revoke.asc`**: The revocation certificate, used to invalidate your key if it is ever compromised.
+- **`revoke.asc`**: The revocation certificate, used to invalidate your key if it is ever compromised. Its `-----BEGIN` line starts with `:` so that importing it by accident does nothing. Remove the `:` before using it.
 - **`primary-secret-qr.png`**: The secret parts of the primary key extracted with `paperkey`. This serves as an ultimate offline backup. Restoring from it also requires `public.asc`.

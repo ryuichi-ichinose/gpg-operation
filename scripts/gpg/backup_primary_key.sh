@@ -34,6 +34,15 @@ if ! gpg --list-secret-keys --with-colons "$GPG_FPR" 2>/dev/null \
     exit 1
 fi
 
+# GPG 2.1.17+ creates this certificate when the key is generated.
+# 'make import-keys' puts it back from revoke.asc on the master USB.
+REVOKE_SRC="$GNUPGHOME/openpgp-revocs.d/${GPG_FPR}.rev"
+if [ ! -f "$REVOKE_SRC" ]; then
+    echo "Error: Revocation certificate '$REVOKE_SRC' not found."
+    echo "       Run 'make import-keys USB=...' with a master USB that has gpg_backup/revoke.asc."
+    exit 1
+fi
+
 echo "=> Exporting primary key (public and secret) to ${TARGET_USB}..."
 gpg --armor --export "$GPG_FPR" > "$BACKUP_DIR/public.asc"
 gpg --armor --export-secret-keys "$GPG_FPR!" > "$BACKUP_DIR/primary_secret.asc"
@@ -43,8 +52,7 @@ echo "=> Creating QR code for the primary secret key..."
 gpg --export-secret-keys "$GPG_FPR!" | paperkey --output-type raw | base64 | qrencode -o "$BACKUP_DIR/primary-secret-qr.png"
 
 echo "=> Backing up revocation certificate..."
-# The revocation certificate is generated automatically by GPG 2.1.17+
-cp "$GNUPGHOME/openpgp-revocs.d/${GPG_FPR}.rev" "$BACKUP_DIR/revoke.asc"
+cp "$REVOKE_SRC" "$BACKUP_DIR/revoke.asc"
 
 sync
 echo "=> Primary key backup to new USB ($BACKUP_DIR) complete."

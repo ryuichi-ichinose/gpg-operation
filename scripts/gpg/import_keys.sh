@@ -52,6 +52,13 @@ if [ -f "$BACKUP_DIR/subkeys_secret.asc" ]; then
     gpg --import "$BACKUP_DIR/subkeys_secret.asc"
 fi
 
+# Put the revocation certificate back where gpg stores it at key generation,
+# so the RAM disk matches the state right after 'make generate-primary-key'.
+if [ -f "$BACKUP_DIR/revoke.asc" ]; then
+    mkdir -p -m 700 "$GNUPGHOME/openpgp-revocs.d"
+    cp "$BACKUP_DIR/revoke.asc" "$GNUPGHOME/openpgp-revocs.d/${GPG_FPR}.rev"
+fi
+
 # === Set Trust Level ===
 echo "=> Setting key trust level to Ultimate..."
 echo -e "5\ny\n" | gpg --command-fd 0 --edit-key "$GPG_FPR" trust
