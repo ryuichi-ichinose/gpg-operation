@@ -38,28 +38,17 @@ sudo systemctl enable --now pcscd.socket
 ## 0. Prerequisites
 
 ### 0.1. Environment Variables
-First, create a `.env` file in the project root and set the following variables.
+Copy `example.env` to `.env` in the project root and fill in your values.
 
 ```bash
-# Example .env file
-
-# Basic GPG Key Information
-export GPG_KEY_NAME="your name"
-export GPG_KEY_EMAIL="your email address"
-# Set this to the fingerprint displayed after primary key generation
-export GPG_FPR=""
-
-# SSH Key Information
-export SSH_KEY_EMAIL="your email address"
-
-# Temporary working directory (RAM disk is recommended)
-export GPG_RAMDISK_DIR="/dev/shm/gpg_workspace"
-
-# OS-Specific Path for GPG Smart Card Daemon
-# This path is critical for the scripts to function correctly.
-# See the "OS-Specific Notes" section below for details on how to find this path.
-export GPG_SCDAEMON_PATH="/usr/libexec/scdaemon" # Fedora default
+cp example.env .env
 ```
+
+- `GPG_KEY_NAME`, `GPG_KEY_EMAIL`: The user ID of the new key.
+- `GPG_FPR`: Leave empty until the primary key is generated (see 1.1).
+- `SSH_KEY_EMAIL`: The comment for the SSH key.
+- `GPG_RAMDISK_DIR`: Temporary working directory. A RAM disk is recommended.
+- `GPG_SCDAEMON_PATH`: Path to `scdaemon`, which differs between distributions (see 0.2).
 
 ### 0.2. OS-Specific Notes: Finding Your `scdaemon` Path
 

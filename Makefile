@@ -16,7 +16,7 @@ SHELL := /bin/bash
 ALLOWED_WITHOUT_ENV := all help setup-permissions
 ifneq ($(filter-out $(ALLOWED_WITHOUT_ENV),$(or $(MAKECMDGOALS),all)),)
     ifeq ($(wildcard .env),)
-        $(error .env file not found. Please create it first. See README.md)
+        $(error .env file not found. Copy example.env to .env and fill it in. See README.md)
     endif
 endif
 
