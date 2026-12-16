@@ -10,6 +10,9 @@ if [ -z "$TARGET_USB" ] || [ ! -d "$TARGET_USB" ]; then
     exit 1
 fi
 
+# New validity period for the subkeys (e.g. 1y, 2y, 6m). Defaults to 1 year.
+EXPIRE="${2:-1y}"
+
 export GNUPGHOME="$GPG_RAMDISK_DIR"
 BACKUP_DIR="${TARGET_USB}/gpg_backup"
 
@@ -18,31 +21,21 @@ echo "=> Importing master key..."
 gpg --import "$BACKUP_DIR/primary_secret.asc"
 gpg --import "$BACKUP_DIR/subkeys_secret.asc"
 
-# 2. Guide the user
-echo "------------------------------------------------------------------"
-echo "===> Updating GPG Key Expiration <==="
-echo "------------------------------------------------------------------"
-echo "Starting an interactive GPG prompt."
-echo "Follow the steps below to update the expiration for each key."
-echo ""
-echo "  1. At the gpg> prompt, type 'list' to see your keys."
-echo "  2. To update the primary key, just type 'expire'."
-echo "     - Enter the new expiration ('1y', etc.) and confirm ('y')."
-echo "  3. To update a subkey, select it with 'key <N>' (e.g., 'key 1')."
-echo "     - Ensure the asterisk (*) moves next to the selected key."
-echo "     - Then type 'expire' and set the new expiration as before."
-echo "  4. Repeat this process for **all keys** (primary and subkeys)."
-echo "  5. Finally, type 'save' to apply the changes and exit the prompt."
-echo "------------------------------------------------------------------"
-echo "Current key status:"
-gpg --list-keys "$GPG_FPR"
-echo "------------------------------------------------------------------"
-read -p "Press Enter when you are ready to start the GPG prompt..."
+# 2. Collect all non-revoked subkeys.
+# '*' is not used because it skips subkeys that have already expired.
+mapfile -t SUBKEY_FPRS < <(
+    gpg --with-colons --with-subkey-fingerprints --list-keys "$GPG_FPR" |
+    awk -F: '$1 == "sub" { want = ($2 != "r") } $1 == "fpr" && want { print $10; want = 0 }'
+)
 
-# 3. Start interactive session
-# Explicitly specify the current terminal with --tty
-gpg --tty `tty` --edit-key "$GPG_FPR"
+if [ "${#SUBKEY_FPRS[@]}" -eq 0 ]; then
+    echo "Error: No non-revoked subkeys found for $GPG_FPR."
+    exit 1
+fi
 
+# 3. Extend expiration of all subkeys at once
+echo "=> Extending ${#SUBKEY_FPRS[@]} subkey(s) to expire in $EXPIRE..."
+gpg --quick-set-expire "$GPG_FPR" "$EXPIRE" "${SUBKEY_FPRS[@]}"
 
 # 4. Write the updated keys back to the USB
 echo "=> Exporting updated keys back to the USB..."

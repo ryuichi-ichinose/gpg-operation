@@ -47,7 +47,7 @@ help:
 	@echo "  generate-ssh-key         Generate a new SSH key on the YubiKey. Needs 'USB'."
 	@echo "  ---"
 	@echo "  backup-primary-key       Create a new backup of the primary key. Needs 'USB' (path to new backup)."
-	@echo "  extend-key-limit         Extend key limit one year. Needs 'USB'."
+	@echo "  extend-key-limit         Extend subkey expiration (default 1y). Needs 'USB', optional 'EXPIRE'."
 	@echo "  restore-from-qr          Restore primary key from QR code and backup to 'USB'. Optionally set 'QR_DATA'."
 
 # --- Setup ---
@@ -96,8 +96,8 @@ backup-primary-key:
 	@. .env && ./scripts/gpg/backup_primary_key.sh "$(USB)"
 
 extend-key-limit:
-	@echo "Extend GPG keys for 1 year..."
-	@. .env && ./scripts/gpg/extend_key_limit.sh "$(USB)"
+	@echo "Extending GPG subkey expiration..."
+	@. .env && ./scripts/gpg/extend_key_limit.sh "$(USB)" "$(EXPIRE)"
 
 restore-from-qr:
 	@echo "Restoring primary key from QR code to \"$(USB)\"..."

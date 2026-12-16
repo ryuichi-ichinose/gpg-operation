@@ -209,9 +209,9 @@ make setup-yubikey
     make import-keys USB="/path/to/your/usb"
     ```
 
-2.  **Extend Expiration Date (Guided Interactive Mode)**
-    - An interactive GPG prompt will start.
-    - Follow the on-screen instructions to set the new expiration date for each key (primary and subkeys) individually.
+2.  **Extend Expiration Date**
+    - Extends all non-revoked subkeys at once (default: 1 year). The primary key has no expiration, so it is left unchanged.
+    - Use `EXPIRE` to choose another period (e.g. `EXPIRE=2y`).
 
     ```bash
     make extend-key-limit USB="/path/to/your/usb"
