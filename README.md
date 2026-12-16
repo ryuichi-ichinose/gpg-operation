@@ -123,7 +123,7 @@ Once you find the path, update the `GPG_SCDAEMON_PATH` variable in your `.env` f
     > **Important:** After this command, copy the **fingerprint (FPR)** displayed on the screen and set it as the value for `GPG_FPR` in your `.env` file.
 
 2.  **Generate Subkeys**
-    - These are the daily-use keys with `sign`, `encrypt`, and `authenticate` capabilities.
+    - These are the daily-use keys with `sign` and `encrypt` capabilities.
     - The **expiration is set to 1 year**.
 
     ```bash
@@ -184,13 +184,7 @@ make setup-yubikey
     make import-keys-to-host USB="/path/to/your/usb"
     ```
 
-2.  **Cleanup Working Directory**
-
-    ```bash
-    make cleanup
-    ```
-
-3.  **Export Public Key**
+2.  **Export Public Key**
     - Copies the public key to your clipboard for uploading to GitHub or a key server.
 
     ```bash
@@ -242,9 +236,18 @@ make setup-yubikey
     - Use a tool like `zbar` to scan the QR code and get the base64-encoded string.
 
 2.  **Restore the Key**
+    - The QR code holds only the secret parts of the primary key, so `gpg_backup/public.asc` must exist on the USB.
+    - If `QR_DATA` is omitted, the script asks for the string.
+    - The restored key is written to `gpg_backup/primary_secret.asc`. An existing file is kept as `primary_secret.asc.bak`.
 
     ```bash
     make restore-from-qr USB="/path/to/your/usb" QR_DATA="<scanned_string>"
+    ```
+
+3.  **Cleanup Working Directory**
+
+    ```bash
+    make cleanup
     ```
 
 ---
@@ -269,12 +272,13 @@ What you *can* save is the **key handle**. This is a public reference file that 
     > **Reminder:** The `id_..._sk` file saved to your USB is **not a secret key backup**. It is a public reference needed to use the key on the YubiKey.
 
 2.  **Using the SSH Key on a New Computer**
-    - To use your YubiKey's SSH key on a new machine, you must load the key handle you previously saved.
-    - The `ssh-keygen -K` command will find the key files on the USB drive and load them into your local SSH configuration, allowing you to use the key for authentication.
+    - The key is created as a resident key, so its handle is also stored on the YubiKey.
+    - `ssh-keygen -K` downloads it from the YubiKey and writes `id_ed25519_sk_rk` and `id_ed25519_sk_rk.pub` to the current directory. Run it in `~/.ssh`.
 
     ```bash
-    ssh-keygen -K
+    cd ~/.ssh && ssh-keygen -K
     ```
+    - Alternatively, copy `id_ed25519_sk` and `id_ed25519_sk.pub` from `ssh_backup/` on the USB to `~/.ssh/`.
 ---
 
 ## 6. Switching YubiKeys
@@ -319,4 +323,4 @@ gpg_backup/
 - **`subkeys_secret.asc`**: The secret keys for your daily-use subkeys.
 - **`public.asc`**: Your public key (primary + subkeys), which you can distribute to others.
 - **`revoke.asc`**: The revocation certificate, used to invalidate your key if it is ever compromised.
-- **`primary-secret-qr.png`**: A QR code version of `primary_secret.asc`. This serves as an ultimate offline backup.
+- **`primary-secret-qr.png`**: The secret parts of the primary key extracted with `paperkey`. This serves as an ultimate offline backup. Restoring from it also requires `public.asc`.
