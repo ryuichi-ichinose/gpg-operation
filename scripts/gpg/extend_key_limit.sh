@@ -16,10 +16,15 @@ EXPIRE="${2:-1y}"
 export GNUPGHOME="$GPG_RAMDISK_DIR"
 BACKUP_DIR="${TARGET_USB}/gpg_backup"
 
-# 1. Import master key (the primary secret key is required to extend expiration)
-echo "=> Importing master key..."
-gpg --import "$BACKUP_DIR/primary_secret.asc"
-gpg --import "$BACKUP_DIR/subkeys_secret.asc"
+# 1. Ensure the primary secret key has been imported by 'make import-keys'.
+# It is required to re-sign the subkey bindings with the new expiration.
+PRIMARY_SECRET=$(gpg --with-colons --list-secret-keys "$GPG_FPR" 2>/dev/null |
+    awk -F: '$1 == "sec" { print $15; exit }')
+if [ "$PRIMARY_SECRET" != "+" ]; then
+    echo "Error: Primary secret key for $GPG_FPR is not available in $GNUPGHOME."
+    echo "Run 'make import-keys USB=...' first."
+    exit 1
+fi
 
 # 2. Collect all non-revoked subkeys.
 # '*' is not used because it skips subkeys that have already expired.
@@ -40,7 +45,6 @@ gpg --quick-set-expire "$GPG_FPR" "$EXPIRE" "${SUBKEY_FPRS[@]}"
 # 4. Write the updated keys back to the USB
 echo "=> Exporting updated keys back to the USB..."
 gpg --armor --export "$GPG_FPR" > "$BACKUP_DIR/public.asc"
-gpg --armor --export-secret-keys "$GPG_FPR" > "$BACKUP_DIR/primary_secret.asc"
 gpg --armor --export-secret-subkeys "$GPG_FPR" > "$BACKUP_DIR/subkeys_secret.asc"
 
 sync
