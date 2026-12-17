@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 : "${GPG_FPR:?Error: GPG_FPR is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
 : "${GPG_SCDAEMON_PATH:?Error: GPG_SCDAEMON_PATH is not set.}"
@@ -10,11 +12,7 @@ if [ ! -x "$GPG_SCDAEMON_PATH" ]; then
 fi
 
 SOURCE_USB="${1:-}"
-if [ -z "$SOURCE_USB" ] || [ ! -d "$SOURCE_USB" ]; then
-    echo "Error: Please specify the source USB mount point as an argument."
-    echo "Usage: $0 /path/to/usb"
-    exit 1
-fi
+require_usb_mount "$SOURCE_USB"
 
 BACKUP_DIR="${SOURCE_USB}/gpg_backup"
 if [ ! -d "$BACKUP_DIR" ]; then

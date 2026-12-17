@@ -1,15 +1,13 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 : "${GPG_FPR:?Error: GPG_FPR is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
 
 TARGET_USB="${1:-}"
-if [ -z "$TARGET_USB" ] || [ ! -d "$TARGET_USB" ]; then
-    echo "Error: Please specify a valid mount point for the backup USB."
-    echo "Usage: $0 /path/to/usb"
-    exit 1
-fi
+require_usb_mount "$TARGET_USB"
 
 export GNUPGHOME="$GPG_RAMDISK_DIR"
 

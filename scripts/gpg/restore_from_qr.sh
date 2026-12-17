@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 # Check environment variables
 : "${GPG_FPR:?Error: GPG_FPR is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
@@ -13,11 +15,7 @@ fi
 # Argument check
 SOURCE_USB="${1:-}"
 QR_DATA="${2:-}"
-
-if [ -z "$SOURCE_USB" ] || [ ! -d "$SOURCE_USB" ]; then
-    echo "Error: Please specify the USB mount point as the first argument."
-    exit 1
-fi
+require_usb_mount "$SOURCE_USB"
 
 if [ -z "$QR_DATA" ]; then
     echo -n "Please enter the string from the QR code: "

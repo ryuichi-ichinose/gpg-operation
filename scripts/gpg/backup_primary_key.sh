@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 # Check environment variables
 : "${GPG_FPR:?Error: GPG_FPR (fingerprint) is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
@@ -9,16 +11,7 @@ export GNUPGHOME="$GPG_RAMDISK_DIR"
 
 # Check arguments: Target USB is required
 TARGET_USB="${1:-}"
-if [ -z "$TARGET_USB" ]; then
-    echo "Error: Please specify the backup USB mount point as an argument."
-    echo "Usage: $0 /path/to/new/usb"
-    exit 1
-fi
-
-if [ ! -d "$TARGET_USB" ]; then
-    echo "Error: Directory '$TARGET_USB' not found."
-    exit 1
-fi
+require_usb_mount "$TARGET_USB"
 
 BACKUP_DIR="${TARGET_USB}/gpg_backup"
 # Never overwrite an existing backup, which may belong to another key.

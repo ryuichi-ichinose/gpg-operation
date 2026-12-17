@@ -1,22 +1,14 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 # Check environment variables (identity is maintained as global state)
 : "${SSH_KEY_EMAIL:?Error: Environment variable SSH_KEY_EMAIL is not set.}"
 
 # Get target USB from the first argument
 TARGET_USB="${1:-}"
-
-if [ -z "$TARGET_USB" ]; then
-    echo "Error: Please specify the backup USB mount point as an argument."
-    echo "Usage: $0 /path/to/usb"
-    exit 1
-fi
-
-if [ ! -d "$TARGET_USB" ]; then
-    echo "Error: Directory '$TARGET_USB' not found."
-    exit 1
-fi
+require_usb_mount "$TARGET_USB"
 
 BACKUP_DIR="${TARGET_USB}/ssh_backup"
 mkdir -p "$BACKUP_DIR"

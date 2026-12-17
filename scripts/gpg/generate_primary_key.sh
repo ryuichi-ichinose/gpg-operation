@@ -1,16 +1,14 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 : "${GPG_KEY_NAME:?Error: GPG_KEY_NAME is not set.}"
 : "${GPG_KEY_EMAIL:?Error: GPG_KEY_EMAIL is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
 
 TARGET_USB="${1:-}"
-if [ -z "$TARGET_USB" ] || [ ! -d "$TARGET_USB" ]; then
-    echo "Error: Please specify the output USB mount point as an argument."
-    echo "Usage: $0 /path/to/usb"
-    exit 1
-fi
+require_usb_mount "$TARGET_USB"
 
 export GNUPGHOME="$GPG_RAMDISK_DIR"
 mkdir -p -m 700 "$GNUPGHOME"

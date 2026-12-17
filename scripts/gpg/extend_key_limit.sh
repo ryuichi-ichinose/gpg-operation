@@ -1,14 +1,13 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/usb.sh"
+
 : "${GPG_FPR:?Error: GPG_FPR is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
 
 TARGET_USB="${1:-}"
-if [ -z "$TARGET_USB" ] || [ ! -d "$TARGET_USB" ]; then
-    echo "Error: Please specify the USB mount point containing the master key."
-    exit 1
-fi
+require_usb_mount "$TARGET_USB"
 
 # New validity period for the subkeys (e.g. 1y, 2y, 6m). Defaults to 1 year.
 EXPIRE="${2:-1y}"
