@@ -13,12 +13,18 @@ fi
 
 export GNUPGHOME="$GPG_RAMDISK_DIR"
 
+BACKUP_DIR="${TARGET_USB}/gpg_backup"
+# Check before generating, so no extra subkeys are added to the key either.
+# public.asc is expected to exist and is updated below.
+if [ -e "$BACKUP_DIR/subkeys_secret.asc" ]; then
+    echo "Error: '$BACKUP_DIR/subkeys_secret.asc' already exists. Refusing to overwrite it."
+    exit 1
+fi
+mkdir -p "$BACKUP_DIR"
+
 echo "=> Generating subkeys (Sign, Encrypt)..."
 gpg --quick-add-key "$GPG_FPR" ed25519 sign 1y
 gpg --quick-add-key "$GPG_FPR" cv25519 encr 1y
-
-BACKUP_DIR="${TARGET_USB}/gpg_backup"
-mkdir -p "$BACKUP_DIR"
 
 echo "=> Exporting subkeys to ${TARGET_USB}..."
 gpg --armor --export-secret-subkeys "$GPG_FPR" > "$BACKUP_DIR/subkeys_secret.asc"

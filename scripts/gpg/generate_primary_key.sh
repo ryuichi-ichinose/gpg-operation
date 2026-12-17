@@ -16,6 +16,12 @@ export GNUPGHOME="$GPG_RAMDISK_DIR"
 mkdir -p -m 700 "$GNUPGHOME"
 
 BACKUP_DIR="${TARGET_USB}/gpg_backup"
+# A new primary key makes every file in an existing backup obsolete: never overwrite one.
+if [ -n "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]; then
+    echo "Error: '$BACKUP_DIR' is not empty. Refusing to overwrite an existing backup:"
+    ls -A "$BACKUP_DIR"
+    exit 1
+fi
 mkdir -p "$BACKUP_DIR"
 
 echo "=> Generating GPG primary key (Certify)..."

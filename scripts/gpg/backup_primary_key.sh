@@ -21,6 +21,13 @@ if [ ! -d "$TARGET_USB" ]; then
 fi
 
 BACKUP_DIR="${TARGET_USB}/gpg_backup"
+# Never overwrite an existing backup, which may belong to another key.
+for f in public.asc primary_secret.asc primary-secret-qr.png revoke.asc; do
+    if [ -e "$BACKUP_DIR/$f" ]; then
+        echo "Error: '$BACKUP_DIR/$f' already exists. Refusing to overwrite it."
+        exit 1
+    fi
+done
 mkdir -p "$BACKUP_DIR"
 
 echo "=> Verifying primary key exists in the working directory..."
