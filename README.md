@@ -1,18 +1,10 @@
 # GPG & YubiKey Operation Guide
 
-> **IMPORTANT DISCLAIMER**
->
-> These scripts are powerful tools that manage sensitive cryptographic keys. Before proceeding, you must:
->
-> 1.  **Understand the Process:** Have a solid understanding of GPG and YubiKey operations. Review these scripts carefully to understand what they do.
-> 2.  **Test Thoroughly:** Follow the procedures outlined in `device_test.md` to ensure your hardware and environment are compatible before managing real keys.
-> 3.  **Check OS Compatibility:** These scripts are currently designed for and tested on **Fedora Linux**. For other operating systems, you will need to set `GPG_SCDAEMON_PATH` in your `.env` (see section 0.2).
->
-> Use these scripts at your own risk.
+Scripts that generate GPG keys, back them up to USB, and move the subkeys to a YubiKey.
 
-This repository provides a set of scripts to automate the generation, management, and migration of GPG keys to a YubiKey.
+> **Disclaimer:** These scripts handle sensitive keys. Read them before use, and test your hardware with [device_test.md](device_test.md) first. Only tested on **Fedora Linux**; on other distributions set `GPG_SCDAEMON_PATH`. Use at your own risk.
 
-## -1. System Dependencies
+## Dependencies
 
 ```bash
 # Fedora / RHEL
@@ -20,252 +12,104 @@ sudo dnf install -y gnupg2 pcsc-lite yubikey-manager paperkey qrencode expect pc
 # Debian / Ubuntu
 sudo apt-get install -y gnupg2 pcscd yubikey-manager paperkey qrencode expect pcsc-tools zbar-tools
 
-# Enable the smart card daemon
-sudo systemctl enable --now pcscd.socket
+sudo systemctl enable --now pcscd.socket   # smart card daemon
 ```
 
-| Package                    | Purpose                                                   |
-|----------------------------|-----------------------------------------------------------|
-| `gnupg2`                   | GPG itself.                                               |
-| `pcsc-lite` / `pcscd`      | Smart card daemon used to talk to the YubiKey.            |
-| `yubikey-manager`          | `ykman`, for managing the YubiKey.                        |
-| `paperkey`, `qrencode`     | Create the QR backup of the primary key and restore it.   |
-| `expect`                   | Answers `gpg`'s interactive prompts in the scripts.       |
-| `pcsc-tools`               | Optional. `pcsc_scan` checks the card reader.             |
-| `zbar` / `zbar-tools`      | Optional. `zbarimg` / `zbarcam` read the QR code.         |
----
+`paperkey`/`qrencode` make the QR backup, `expect` answers `gpg` prompts. `pcsc-tools` and `zbar` are optional (card reader check, QR scanning).
 
-## 0. Prerequisites
-
-### 0.1. Environment Variables
-Copy `example.env` to `.env` in the project root and fill in your values.
+## Configuration
 
 ```bash
-cp example.env .env
+cp example.env .env   # then fill in the values; leave GPG_FPR empty for now
 ```
 
-- `GPG_KEY_NAME`, `GPG_KEY_EMAIL`: The user ID of the new key.
-- `GPG_FPR`: Leave empty until the primary key is generated (see 1.1).
-- `SSH_KEY_EMAIL`: The comment for the SSH key.
-- `GPG_RAMDISK_DIR`: Temporary working directory. A RAM disk is recommended.
-- `GPG_SCDAEMON_PATH`: Path to `scdaemon`, which differs between distributions (see 0.2).
+`GPG_SCDAEMON_PATH` differs between distributions (Fedora: `/usr/libexec/scdaemon`). To find it:
 
-### 0.2. OS-Specific Notes: Finding Your `scdaemon` Path
-
-The `GPG_SCDAEMON_PATH` environment variable tells the scripts where to find the GPG smart card daemon (`scdaemon`), which is essential for communicating with the YubiKey. The location of this daemon varies across different Linux distributions.
-
-**Currently, these scripts have only been verified to work on Fedora Linux with the default path `/usr/libexec/scdaemon`.**
-
-To find the correct path on your system, the most reliable method is to use the `find` command:
 ```bash
-# Find the scdaemon path (might take a moment)
 find /usr -name scdaemon 2>/dev/null
 ```
-Once you find the path, update the `GPG_SCDAEMON_PATH` variable in your `.env` file accordingly.
 
-**We welcome contributions and feedback!** If you have successfully run these scripts on other distributions (e.g., Debian, Ubuntu, Arch Linux), please consider opening an issue or pull request to share your findings and help us improve compatibility.
+Reports from other distributions are welcome.
 
----
-
-## 1. Initial Setup (First Time Only)
-
-### 1.1. Generate GPG Key Pair (Primary Key + Subkeys)
-
-1.  **Generate Primary Key**
-    - This is the master key, holding only the `certify` capability.
-
-    ```bash
-    make generate-primary-key USB="/path/to/your/usb"
-    ```
-    > **Important:** After this command, copy the **fingerprint (FPR)** displayed on the screen and set it as the value for `GPG_FPR` in your `.env` file.
-
-2.  **Generate Subkeys**
-    - These are the daily-use keys with `sign` and `encrypt` capabilities.
-    - The **expiration is set to 1 year**.
-
-    ```bash
-    make add-subkeys USB="/path/to/your/usb"
-    ```
-
-3.  **Cleanup Working Directory**
-    - Deletes temporary files from the RAM disk.
-
-    ```bash
-    make cleanup
-    ```
-
-### 1.2. Initialize YubiKey
-
-- Sets the YubiKey's key slots to use `ed25519` and `cv25519` (Curve25519), which are recommended for GPG.
+## Initial Setup
 
 ```bash
-make setup-yubikey
+make generate-primary-key USB=/path/to/usb   # certify-only primary key
 ```
 
----
+**Stop here:** copy the fingerprint (FPR) printed on the screen into `GPG_FPR` in `.env`. The next steps need it.
 
-## 2. YubiKey Migration
+```bash
+make add-subkeys USB=/path/to/usb            # sign + encrypt subkeys, expire in 1 year
+make cleanup                                 # wipe the RAM disk
+```
 
-### 2.1. Move Subkeys to YubiKey
+## Move Subkeys to the YubiKey
 
-1.  **Import GPG Keys**
-    - Loads keys from the backup USB into the temporary RAM disk.
+Moving is **irreversible**: the keys cannot be extracted from the card. The keyring in the RAM disk keeps only stubs that point to the card. `subkeys_secret.asc` on the USB is not deleted and stays as the backup, so keep the USB offline and safe.
 
-    ```bash
-    make import-keys USB="/path/to/your/usb"
-    ```
+```bash
+make setup-yubikey                  # set card slots to ed25519 / cv25519
+make import-keys USB=/path/to/usb   # load keys from USB into the RAM disk
+make move-subkeys-to-card
+make cleanup
+```
 
-2.  **Move Subkeys to YubiKey**
-    > **Warning:** This operation is **irreversible**. Once subkeys are moved to the YubiKey, they cannot be extracted.
+On the daily-use PC, import the public key and the stubs. The stubs let gpg know that the secret subkeys are on the YubiKey; no secret key is copied to the PC.
 
-    ```bash
-    make move-subkeys-to-card
-    ```
-    > **Note:** This operation moves the keys to the card for daily use, replacing the local copies with stubs. However, the original secret subkey file (`subkeys_secret.asc`) is **not** deleted from your backup USB. This file serves as your crucial backup. Ensure your backup USB is stored in a physically secure, offline location.
+```bash
+make import-keys-to-host USB=/path/to/usb
+gpg --armor --export $GPG_FPR | xclip -sel clip # copy public key for GitHub / key server
+```
 
+## Yearly Renewal
 
-3.  **Cleanup Working Directory**
+Extends all non-revoked subkeys. The primary key has no expiration.
 
-    ```bash
-    make cleanup
-    ```
+```bash
+make import-keys USB=/path/to/usb
+make extend-key-limit USB=/path/to/usb   # default 1 year; EXPIRE=2y to change
+make cleanup
+make import-keys-to-host USB=/path/to/usb
+```
 
-### 2.2. Configure Host PC for Public Key
+Then re-upload the public key.
 
-- Configures your daily-use computer to use the GPG key associated with your YubiKey.
+## Recovery from QR Code
 
-1.  **Import Public Key and Stubs**
-    - This allows the PC to recognize that the secret keys are located on the YubiKey.
+The QR code holds only the secret parts of the primary key, so `gpg_backup/public.asc` must exist on the USB. The result is written to `gpg_backup/primary_secret.asc` (an existing file is kept as `.bak`).
 
-    ```bash
-    make import-keys-to-host USB="/path/to/your/usb"
-    ```
+```bash
+zbarimg primary-secret-qr.png   # or zbarcam; gives the base64 string
+make restore-from-qr USB=/path/to/usb QR_DATA="<scanned_string>"   # omit QR_DATA to be prompted
+make cleanup
+```
 
-2.  **Export Public Key**
-    - Copies the public key to your clipboard for uploading to GitHub or a key server.
+## SSH (FIDO2)
 
-    ```bash
-    gpg --armor --export $GPG_FPR | xclip -sel clip
-    ```
+The `ed25519-sk` secret key is generated inside the YubiKey and **cannot be exported or backed up**. If the YubiKey is lost, the key is gone. Only the public key and the key handle (a reference, not a secret) are saved to `ssh_backup/` on the USB.
 
----
+```bash
+make generate-ssh-key USB=/path/to/usb
+```
 
-## 3. Periodic Maintenance (Yearly Cycle)
+On a new computer, download the resident key handle from the YubiKey, or copy `id_ed25519_sk{,.pub}` from `ssh_backup/` to `~/.ssh/`:
 
-### 3.1. Renewing Expiration Dates
+```bash
+cd ~/.ssh && ssh-keygen -K   # writes id_ed25519_sk_rk and id_ed25519_sk_rk.pub
+```
 
-1.  **Import GPG Keys**
+## Switching YubiKeys
 
-    ```bash
-    make import-keys USB="/path/to/your/usb"
-    ```
+The stubs in `~/.gnupg/private-keys-v1.d/` still point to the old card's serial number, so they must be rewritten for the new one.
 
-2.  **Extend Expiration Date**
-    - Extends all non-revoked subkeys at once (default: 1 year). The primary key has no expiration, so it is left unchanged.
-    - Use `EXPIRE` to choose another period (e.g. `EXPIRE=2y`).
+```bash
+gpgconf --kill all                                     # with the new YubiKey plugged in
+gpg --card-status                                      # confirm it is recognized
+gpg-connect-agent "scd serialno" "learn --force" /bye  # re-point stubs to this card; deletes nothing
+```
 
-    ```bash
-    make extend-key-limit USB="/path/to/your/usb"
-    ```
-
-3.  **Cleanup Working Directory**
-
-    ```bash
-    make cleanup
-    ```
-
-4.  **Apply New Public Key to Host**
-
-    ```bash
-    make import-keys-to-host USB="/path/to/your/usb"
-    ```
-
-5.  **Redistribute Public Key**
-    - Re-upload the updated public key to services like GitHub or a key server.
-
----
-
-## 4. Ultimate Recovery (QR Code)
-
-- Restores the primary key from a physical paper backup.
-
-1.  **Scan the QR Code**
-    - Use a tool like `zbar` to scan the QR code and get the base64-encoded string.
-
-2.  **Restore the Key**
-    - The QR code holds only the secret parts of the primary key, so `gpg_backup/public.asc` must exist on the USB.
-    - If `QR_DATA` is omitted, the script asks for the string.
-    - The restored key is written to `gpg_backup/primary_secret.asc`. An existing file is kept as `primary_secret.asc.bak`.
-
-    ```bash
-    make restore-from-qr USB="/path/to/your/usb" QR_DATA="<scanned_string>"
-    ```
-
-3.  **Cleanup Working Directory**
-
-    ```bash
-    make cleanup
-    ```
-
----
-
-## 5. SSH (FIDO2) Management
-
-The secret key for a FIDO2/U2F-backed SSH key (e.g., `-t ed25519-sk`) is generated **inside the YubiKey's secure element** and **cannot be exported**. This design is what makes it highly secure.
-
-However, this also means it **cannot be backed up** in the traditional sense. If your YubiKey is lost or damaged, the secret key is gone forever.
-
-What you *can* save is the **key handle**. This is a public reference file that allows your computer to identify and communicate with the private key stored on the YubiKey. Saving this handle enables you to use the same YubiKey across multiple computers without re-registering it everywhere.
-
-### 5.1. Generating the Key and Saving the Handle
-
-1.  **Generate SSH Key on YubiKey**
-    - This command generates a new FIDO2/U2F (`sk`) type SSH key. The private key is created and stored securely inside the YubiKey.
-    - It saves the public key (`.pub`) and the corresponding key handle (a small file, **not** the private key) to your designated USB drive.
-
-    ```bash
-    make generate-ssh-key USB="/path/to/your/usb"
-    ```
-    > **Reminder:** The `id_..._sk` file saved to your USB is **not a secret key backup**. It is a public reference needed to use the key on the YubiKey.
-
-2.  **Using the SSH Key on a New Computer**
-    - The key is created as a resident key, so its handle is also stored on the YubiKey.
-    - `ssh-keygen -K` downloads it from the YubiKey and writes `id_ed25519_sk_rk` and `id_ed25519_sk_rk.pub` to the current directory. Run it in `~/.ssh`.
-
-    ```bash
-    cd ~/.ssh && ssh-keygen -K
-    ```
-    - Alternatively, copy `id_ed25519_sk` and `id_ed25519_sk.pub` from `ssh_backup/` on the USB to `~/.ssh/`.
----
-
-## 6. Switching YubiKeys
-
-This procedure outlines how to switch the GPG key reference on a PC to a new YubiKey.
-
-1.  **Restart GPG Daemon and Recognize New YubiKey**
-    - With the new YubiKey plugged in, restart the GPG processes.
-
-    ```bash
-    gpgconf --kill all
-    ```
-    - Run `gpg --card-status` to confirm that the new YubiKey is recognized correctly.
-
-    ```bash
-    gpg --card-status
-    ```
-
-2.  **Re-point Key Stubs to the New YubiKey**
-    - The stubs in `~/.gnupg/private-keys-v1.d/` still reference the old YubiKey's serial number. This command rewrites them to point to the card currently plugged in. No keys are deleted.
-
-    ```bash
-    gpg-connect-agent "scd serialno" "learn --force" /bye
-    ```
-    GPG will now recognize the new YubiKey as the location for the secret keys.
-
----
-## Appendix: `gpg_backup` Directory Structure
-
-A `gpg_backup` directory will be created on your backup USB, containing the following files:
+## Backup Layout (`gpg_backup/` on the USB)
 
 ```
 gpg_backup/
@@ -276,8 +120,8 @@ gpg_backup/
 └── subkeys_secret.asc
 ```
 
-- **`primary_secret.asc`**: The most critical file. This is your primary secret key. Store it with extreme care.
-- **`subkeys_secret.asc`**: The secret keys for your daily-use subkeys.
-- **`public.asc`**: Your public key (primary + subkeys), which you can distribute to others.
-- **`revoke.asc`**: The revocation certificate, used to invalidate your key if it is ever compromised. Its `-----BEGIN` line starts with `:` so that importing it by accident does nothing. Remove the `:` before using it.
-- **`primary-secret-qr.png`**: The secret parts of the primary key extracted with `paperkey`. This serves as an ultimate offline backup. Restoring from it also requires `public.asc`.
+- `primary_secret.asc`: Primary secret key. The most critical file: anyone holding it can certify and revoke in your name. Keep it offline with extreme care.
+- `subkeys_secret.asc`: Secret subkeys for daily sign / encrypt. The only copy outside the YubiKey.
+- `public.asc`: Public key (primary + subkeys). Safe to distribute.
+- `revoke.asc`: Revocation certificate, used to invalidate the key if it is lost or compromised. Its `-----BEGIN` line starts with `:` so an accidental import does nothing; remove the `:` to use it.
+- `primary-secret-qr.png`: Secret parts of the primary key extracted with `paperkey`, for an offline paper backup. Restoring also needs `public.asc`.
