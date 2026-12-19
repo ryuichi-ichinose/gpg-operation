@@ -2,14 +2,10 @@
 set -e
 
 . "$(dirname "$0")/../lib/usb.sh"
+. "$(dirname "$0")/../lib/scdaemon.sh"
 
 : "${GPG_FPR:?Error: GPG_FPR is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
-: "${GPG_SCDAEMON_PATH:?Error: GPG_SCDAEMON_PATH is not set.}"
-if [ ! -x "$GPG_SCDAEMON_PATH" ]; then
-    echo "Error: GPG_SCDAEMON_PATH '$GPG_SCDAEMON_PATH' is not an executable file. Check your .env."
-    exit 1
-fi
 
 SOURCE_USB="${1:-}"
 require_usb_mount "$SOURCE_USB"
@@ -26,17 +22,7 @@ export GNUPGHOME="$GPG_RAMDISK_DIR"
 # Create the directory before writing files to it (safe if it already exists)
 mkdir -p -m 700 "$GNUPGHOME"
 
-# === scdaemon configuration to avoid conflicts (use pcscd) ===
-# --- Optimized settings for Fedora (GUI compatible) ---
-cat <<EOF > "$GNUPGHOME/scdaemon.conf"
-disable-ccid
-pcsc-shared
-EOF
-
-cat <<EOF > "$GNUPGHOME/gpg-agent.conf"
-scdaemon-program "$GPG_SCDAEMON_PATH"
-EOF
-echo "=> Applied GPG agent configuration (scdaemon: $GPG_SCDAEMON_PATH)."
+setup_scdaemon
 
 # === Import Keys ===
 echo "=> Importing keys..."

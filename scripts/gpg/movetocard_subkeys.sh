@@ -1,25 +1,15 @@
 #!/bin/bash
 set -e
 
+. "$(dirname "$0")/../lib/scdaemon.sh"
+
 : "${GPG_FPR:?Error: GPG_FPR is not set.}"
 : "${GPG_RAMDISK_DIR:?Error: GPG_RAMDISK_DIR is not set.}"
-: "${GPG_SCDAEMON_PATH:?Error: GPG_SCDAEMON_PATH is not set.}"
-if [ ! -x "$GPG_SCDAEMON_PATH" ]; then
-    echo "Error: GPG_SCDAEMON_PATH '$GPG_SCDAEMON_PATH' is not an executable file. Check your .env."
-    exit 1
-fi
 
 export GNUPGHOME="$GPG_RAMDISK_DIR"
 
 # GPG Agent Configuration
-cat <<EOF > "$GNUPGHOME/scdaemon.conf"
-disable-ccid
-pcsc-shared
-EOF
-
-cat <<EOF > "$GNUPGHOME/gpg-agent.conf"
-scdaemon-program "$GPG_SCDAEMON_PATH"
-EOF
+setup_scdaemon
 
 gpgconf --kill all
 sleep 1

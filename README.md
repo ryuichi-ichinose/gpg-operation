@@ -2,7 +2,7 @@
 
 Scripts that generate GPG keys, back them up to USB, and move the subkeys to a YubiKey.
 
-> **Disclaimer:** These scripts handle sensitive keys. Read them before use, and test your hardware with [device_test.md](device_test.md) first. Only tested on **Fedora Linux**; on other distributions set `GPG_SCDAEMON_PATH`. Use at your own risk.
+> **Disclaimer:** These scripts handle sensitive keys. Read them before use, and test your hardware with [device_test.md](device_test.md) first. Only tested on **Fedora Linux**; reports from other distributions are welcome. Use at your own risk.
 
 ## Dependencies
 
@@ -22,14 +22,6 @@ sudo systemctl enable --now pcscd.socket   # smart card daemon
 ```bash
 cp example.env .env   # then fill in the values; leave GPG_FPR empty for now
 ```
-
-`GPG_SCDAEMON_PATH` differs between distributions (Fedora: `/usr/libexec/scdaemon`). To find it:
-
-```bash
-find /usr -name scdaemon 2>/dev/null
-```
-
-Reports from other distributions are welcome.
 
 ## Initial Setup
 
