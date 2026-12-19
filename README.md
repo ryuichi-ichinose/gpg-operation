@@ -7,10 +7,10 @@ Scripts that generate GPG keys, back them up to USB, and move the subkeys to a Y
 ## Dependencies
 
 ```bash
-# Fedora / RHEL
-sudo dnf install -y gnupg2 pcsc-lite yubikey-manager expect pcsc-tools
+# Fedora 43+ (on older Fedora and RHEL, omit gnupg2-scdaemon: gnupg2 includes it)
+sudo dnf install -y gnupg2 gnupg2-scdaemon pcsc-lite yubikey-manager expect pcsc-tools
 # Debian / Ubuntu
-sudo apt-get install -y gnupg2 pcscd yubikey-manager expect pcsc-tools
+sudo apt-get install -y gnupg2 scdaemon pcscd yubikey-manager expect pcsc-tools
 
 sudo systemctl enable --now pcscd.socket   # smart card daemon
 ```
