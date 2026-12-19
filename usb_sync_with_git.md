@@ -41,6 +41,7 @@ git pull --ff-only "$A" main   # repeat on each USB
 
 ```bash
 cd "$A"
+git status --short          # must print nothing; commit your own changes first, or the last step discards them
 git fsck --full             # verify the objects stored in git; stop here on any error
 touch -- *                  # make git treat every file as changed, or the next step skips them
 git checkout-index -f -a    # always apply the verified git state to the actual files (discards uncommitted changes)
