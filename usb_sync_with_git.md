@@ -2,6 +2,11 @@
 
 Make `gpg_backup/` a Git repository and clone it to every backup USB. Sync USB to USB only: never push it to a server, because every commit contains your secret keys.
 
+**Do not trust the hardware.** Any USB drive can fail or corrupt data without warning, so
+**keep at least three USBs**, ideally of different brands. If one breaks, two are still left to check against each other.
+**Check every USB regularly**, not only when you need it.
+**Replace USBs on a schedule**, before they fail.
+
 ```bash
 A=/run/media/$USER/KEYS_A/gpg_backup   # USB with the latest keys
 B=/run/media/$USER/KEYS_B/gpg_backup   # USB to update
@@ -32,15 +37,17 @@ cd "$B"
 git pull --ff-only "$A" main   # repeat on each USB
 ```
 
-##  Check Regularly
+## Check Regularly
 
 ```bash
 cd "$A"
-git fsck --full
+git fsck --full             # verify the objects stored in git; stop here on any error
+touch -- *                  # make git treat every file as changed, or the next step skips them
+git checkout-index -f -a    # always apply the verified git state to the actual files (discards uncommitted changes)
 ```
 
 Run it on every USB, for example at each yearly renewal.
 
-## 4. Replace USBs Before They Fail
+## Replace USBs Before They Fail
 
 USB drives wear out. Assume any of them can fail, and replace them in turn: clone a new USB from a healthy one, check it with `git fsck --full`, then retire the old one.
