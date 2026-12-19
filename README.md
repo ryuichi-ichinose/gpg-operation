@@ -8,14 +8,14 @@ Scripts that generate GPG keys, back them up to USB, and move the subkeys to a Y
 
 ```bash
 # Fedora / RHEL
-sudo dnf install -y gnupg2 pcsc-lite yubikey-manager paperkey qrencode expect pcsc-tools zbar
+sudo dnf install -y gnupg2 pcsc-lite yubikey-manager expect pcsc-tools
 # Debian / Ubuntu
-sudo apt-get install -y gnupg2 pcscd yubikey-manager paperkey qrencode expect pcsc-tools zbar-tools
+sudo apt-get install -y gnupg2 pcscd yubikey-manager expect pcsc-tools
 
 sudo systemctl enable --now pcscd.socket   # smart card daemon
 ```
 
-`paperkey`/`qrencode` make the QR backup, `expect` answers `gpg` prompts. `pcsc-tools` and `zbar` are optional (card reader check, QR scanning).
+`expect` answers `gpg` prompts. `pcsc-tools` is optional (card reader check).
 
 ## Configuration
 
@@ -75,16 +75,6 @@ make import-keys-to-host USB=/path/to/usb
 
 Then re-upload the public key.
 
-## Recovery from QR Code
-
-The QR code holds only the secret parts of the primary key, so `gpg_backup/public.asc` must exist on the USB. The result is written to `gpg_backup/primary_secret.asc` (an existing file is kept as `.bak`).
-
-```bash
-zbarimg primary-secret-qr.png   # or zbarcam; gives the base64 string
-make restore-from-qr USB=/path/to/usb QR_DATA="<scanned_string>"   # omit QR_DATA to be prompted
-make cleanup
-```
-
 ## SSH (FIDO2)
 
 The `ed25519-sk` secret key is generated inside the YubiKey and **cannot be exported or backed up**. If the YubiKey is lost, the key is gone. Only the public key and the key handle (a reference, not a secret) are saved to `ssh_backup/` on the USB.
@@ -113,7 +103,6 @@ gpg-connect-agent "scd serialno" "learn --force" /bye  # re-point stubs to this 
 
 ```
 gpg_backup/
-├── primary-secret-qr.png
 ├── primary_secret.asc
 ├── public.asc
 ├── revoke.asc
@@ -124,7 +113,6 @@ gpg_backup/
 - `subkeys_secret.asc`: Secret subkeys for daily sign / encrypt. The only copy outside the YubiKey.
 - `public.asc`: Public key (primary + subkeys). Safe to distribute.
 - `revoke.asc`: Revocation certificate, used to invalidate the key if it is lost or compromised. Its `-----BEGIN` line starts with `:` so an accidental import does nothing; remove the `:` to use it.
-- `primary-secret-qr.png`: Secret parts of the primary key extracted with `paperkey`, for an offline paper backup. Restoring also needs `public.asc`.
 
 ## Multiple Backup USBs
 

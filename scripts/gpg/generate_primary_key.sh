@@ -36,9 +36,6 @@ echo "=> Exporting primary key (public and secret)..."
 gpg --armor --export "$FPR" > "$BACKUP_DIR/public.asc"
 gpg --armor --export-secret-keys "$FPR" > "$BACKUP_DIR/primary_secret.asc"
 
-echo "=> Creating QR code for the primary secret key..."
-gpg --export-secret-keys "$FPR" | paperkey --output-type raw | base64 | qrencode -o "$BACKUP_DIR/primary-secret-qr.png"
-
 echo "=> Backing up revocation certificate..."
 cp "$GNUPGHOME/openpgp-revocs.d/${FPR}.rev" "$BACKUP_DIR/revoke.asc"
 

@@ -5,7 +5,7 @@ This document outlines the end-to-end test procedure for generating GPG keys and
 ## 1. Prerequisites
 
 ### 1.1. Install Dependencies
-Ensure all required tools (like `gpg`, `qrencode`, `ykman`, etc.) are installed.
+Ensure all required tools (like `gpg`, `expect`, `ykman`, etc.) are installed.
 
 ### 1.2. Set Up Environment
 Create a `.env` file in the project root with temporary, test-only values.

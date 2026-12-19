@@ -21,7 +21,7 @@ ifneq ($(filter-out $(ALLOWED_WITHOUT_ENV),$(or $(MAKECMDGOALS),all)),)
 endif
 
 
-.PHONY: all help setup-yubikey setup-permissions generate-primary-key import-keys add-subkeys move-subkeys-to-card cleanup generate-ssh-key restore-from-qr
+.PHONY: all help setup-yubikey setup-permissions generate-primary-key import-keys add-subkeys move-subkeys-to-card cleanup generate-ssh-key
 
 all: help
 
@@ -30,7 +30,6 @@ help:
 	@echo ""
 	@echo "Examples:"
 	@echo '  make generate-primary-key USB="/run/media/user/My USB"'
-	@echo '  make restore-from-qr USB="/mnt/new_usb" QR_DATA="Base64String..."'
 	@echo ""
 	@echo "Targets:"
 	@echo "  help                     Show this help message."
@@ -47,7 +46,6 @@ help:
 	@echo "  generate-ssh-key         Generate a new SSH key on the YubiKey. Needs 'USB'."
 	@echo "  ---"
 	@echo "  extend-key-limit         Extend subkey expiration (default 1y). Needs 'USB', optional 'EXPIRE'."
-	@echo "  restore-from-qr          Restore primary key from QR code and backup to 'USB'. Optionally set 'QR_DATA'."
 
 # --- Setup ---
 setup-yubikey:
@@ -93,7 +91,3 @@ generate-ssh-key:
 extend-key-limit:
 	@echo "Extending GPG subkey expiration..."
 	@. .env && ./scripts/gpg/extend_key_limit.sh "$(USB)" "$(EXPIRE)"
-
-restore-from-qr:
-	@echo "Restoring primary key from QR code to \"$(USB)\"..."
-	@. .env && ./scripts/gpg/restore_from_qr.sh "$(USB)" "$(QR_DATA)"
