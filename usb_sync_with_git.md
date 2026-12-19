@@ -39,7 +39,14 @@ git pull --ff-only "$A" main   # repeat on each USB
 
 ## Check Regularly
 
+Remount the USB first. Otherwise, git may read the data from memory and not from the drive.
+
 ```bash
+cd /                        # leave the USB, or it cannot be unmounted
+DEV=$(findmnt -nvo SOURCE -T "$A")
+udisksctl unmount -b "$DEV" # write everything to the drive and drop the cache
+udisksctl mount -b "$DEV"
+
 cd "$A"
 git status --short          # must print nothing; commit your own changes first, or the last step discards them
 git fsck --full             # verify the objects stored in git; stop here on any error
@@ -47,7 +54,7 @@ touch -- *                  # make git treat every file as changed, or the next 
 git checkout-index -f -a    # always apply the verified git state to the actual files (discards uncommitted changes)
 ```
 
-Run it on every USB, for example at each yearly renewal.
+Run it on every USB after each clone or pull, and at each yearly renewal.
 
 ## Replace USBs Before They Fail
 
