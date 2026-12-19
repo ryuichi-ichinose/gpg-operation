@@ -21,7 +21,7 @@ ifneq ($(filter-out $(ALLOWED_WITHOUT_ENV),$(or $(MAKECMDGOALS),all)),)
 endif
 
 
-.PHONY: all help setup-yubikey setup-permissions generate-primary-key import-keys add-subkeys move-subkeys-to-card cleanup generate-ssh-key backup-primary-key restore-from-qr
+.PHONY: all help setup-yubikey setup-permissions generate-primary-key import-keys add-subkeys move-subkeys-to-card cleanup generate-ssh-key restore-from-qr
 
 all: help
 
@@ -46,7 +46,6 @@ help:
 	@echo "  ---"
 	@echo "  generate-ssh-key         Generate a new SSH key on the YubiKey. Needs 'USB'."
 	@echo "  ---"
-	@echo "  backup-primary-key       Create a new backup of the primary key. Needs 'USB' (path to new backup)."
 	@echo "  extend-key-limit         Extend subkey expiration (default 1y). Needs 'USB', optional 'EXPIRE'."
 	@echo "  restore-from-qr          Restore primary key from QR code and backup to 'USB'. Optionally set 'QR_DATA'."
 
@@ -91,10 +90,6 @@ generate-ssh-key:
 	@. .env && ./scripts/ssh/generate_ssh_sk.sh "$(USB)"
 
 # --- Maintenance & Recovery ---
-backup-primary-key:
-	@echo "Backing up primary key to \"$(USB)\"..."
-	@. .env && ./scripts/gpg/backup_primary_key.sh "$(USB)"
-
 extend-key-limit:
 	@echo "Extending GPG subkey expiration..."
 	@. .env && ./scripts/gpg/extend_key_limit.sh "$(USB)" "$(EXPIRE)"

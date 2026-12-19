@@ -125,3 +125,7 @@ gpg_backup/
 - `public.asc`: Public key (primary + subkeys). Safe to distribute.
 - `revoke.asc`: Revocation certificate, used to invalidate the key if it is lost or compromised. Its `-----BEGIN` line starts with `:` so an accidental import does nothing; remove the `:` to use it.
 - `primary-secret-qr.png`: Secret parts of the primary key extracted with `paperkey`, for an offline paper backup. Restoring also needs `public.asc`.
+
+## Multiple Backup USBs
+
+Make `gpg_backup/` a git repository and clone it to every backup USB. Commit after each change, pull it into the other USBs, and check them regularly with `git fsck --full`. See [usb_sync_with_git.md](usb_sync_with_git.md).
