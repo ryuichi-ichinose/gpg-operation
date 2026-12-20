@@ -1,6 +1,9 @@
 #!/bin/bash
 set -e
 
+# expect matches the English prompts of gpg: never let it translate them.
+export LC_ALL=C.UTF-8 LANGUAGE=
+
 . "$(dirname "$0")/../lib/scdaemon.sh"
 
 # --- 0. Environment Setup ---
