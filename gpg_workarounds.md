@@ -1,4 +1,4 @@
-# Why do we need such a "stupid" premise?
+# GPG Workarounds
 
 GPG grew up as a program for a person typing at a terminal, and much of that remains. This is a list of the workarounds it forces on these scripts.
 
