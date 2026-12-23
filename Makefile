@@ -43,7 +43,7 @@ help:
 	@echo "  cleanup                  Clean up the RAM disk environment."
 	@echo "  import-keys-to-host      Import keys from master USB to host '.gnupg'. Needs 'USB'."
 	@echo "  ---"
-	@echo "  generate-ssh-key         Generate a new SSH key on the YubiKey. Needs 'USB'."
+	@echo "  generate-ssh-key         Generate a new SSH key on the YubiKey into ~/.ssh."
 	@echo "  ---"
 	@echo "  extend-key-limit         Extend subkey expiration (default 1y). Needs 'USB', optional 'EXPIRE'."
 
@@ -84,8 +84,8 @@ import-keys-to-host:
 
 # --- SSH Key ---
 generate-ssh-key:
-	@echo "Generating SSH key on YubiKey, backup to \"$(USB)\"..."
-	@. .env && ./scripts/ssh/generate_ssh_sk.sh "$(USB)"
+	@echo "Generating SSH key on YubiKey..."
+	@. .env && ./scripts/ssh/generate_ssh_sk.sh
 
 # --- Maintenance & Recovery ---
 extend-key-limit:

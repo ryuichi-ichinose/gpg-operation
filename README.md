@@ -69,13 +69,13 @@ Then re-upload the public key.
 
 ## SSH (FIDO2)
 
-The `ed25519-sk` secret key is generated inside the YubiKey and **cannot be exported or backed up**. If the YubiKey is lost, the key is gone. Only the public key and the key handle (a reference, not a secret) are saved to `ssh_backup/` on the USB.
+The `ed25519-sk` secret key is generated inside the YubiKey and **cannot be exported or backed up**. If the YubiKey is lost, the key is gone. The key handle (a reference, not a secret) and the public key are written to `~/.ssh/`.
 
 ```bash
-make generate-ssh-key USB=/path/to/usb
+make generate-ssh-key
 ```
 
-On a new computer, download the resident key handle from the YubiKey, or copy `id_ed25519_sk{,.pub}` from `ssh_backup/` to `~/.ssh/`:
+The key handle is also stored on the YubiKey, so on a new computer, load it from there:
 
 ```bash
 cd ~/.ssh && ssh-keygen -K   # writes id_ed25519_sk_rk and id_ed25519_sk_rk.pub

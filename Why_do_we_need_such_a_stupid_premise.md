@@ -28,3 +28,5 @@ After a key is moved to a YubiKey, GPG keeps a stub that records the card's seri
 ## What actually has to be protected
 
 The real keys are stored on external devices such as USB drives, and keeping those safe is enough. The YubiKey only holds copies of the subkeys, so it is disposable: as long as the primary key on the USB survives, you can issue new subkeys and put them on another YubiKey. Keep `subkeys_secret.asc` too, since data already encrypted can only be read with the old encryption subkey.
+
+The SSH key is the exception. It is generated inside the YubiKey and cannot be copied out, so losing the YubiKey loses the key. To keep access, create a key on a second YubiKey as well and register both public keys on your servers.
