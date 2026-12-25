@@ -34,8 +34,17 @@ read -p "Press Enter to proceed, or Ctrl+C to abort."
 echo "=> Moving subkeys to YubiKey (with overwrite support)..."
 
 expect <<EOF
-set timeout -1
+# Leave time to enter the passphrase and the Admin PIN.
+set timeout 300
+
 spawn gpg --expert --edit-key $GPG_FPR
+
+# Fail instead of hanging or going on when gpg does not answer as expected.
+# Declared after spawn: expect_after watches the spawn_id current at this point.
+expect_after {
+    timeout { puts stderr "\nError: Timed out waiting for gpg."; exit 1 }
+    eof { puts stderr "\nError: gpg exited unexpectedly."; exit 1 }
+}
 
 # --- First Subkey (Sign) ---
 expect "gpg>"
@@ -77,6 +86,8 @@ expect {
 
 send "save\r"
 expect eof
+# Pass on the exit status of gpg.
+exit [lindex [wait] 3]
 EOF
 
 echo "=> Process complete. Verify that subkeys are now stubs (ssb>)."

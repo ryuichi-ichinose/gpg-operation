@@ -33,7 +33,15 @@ echo "=> Switching YubiKey to ECC (Ed25519/Curve25519) mode..."
 # --- 2. Expect Script (Automated Sequence) ---
 expect <<EOF
 set timeout 30
+
 spawn gpg --card-edit
+
+# Fail instead of hanging or going on when gpg does not answer as expected.
+# Declared after spawn: expect_after watches the spawn_id current at this point.
+expect_after {
+    timeout { puts stderr "\nError: Timed out waiting for gpg."; exit 1 }
+    eof { puts stderr "\nError: gpg exited unexpectedly."; exit 1 }
+}
 
 expect "gpg/card>"
 send "admin\r"
@@ -69,6 +77,8 @@ send "1\r"
 expect "gpg/card>"
 send "quit\r"
 expect eof
+# Pass on the exit status of gpg.
+exit [lindex [wait] 3]
 EOF
 
 echo "------------------------------------------------"
