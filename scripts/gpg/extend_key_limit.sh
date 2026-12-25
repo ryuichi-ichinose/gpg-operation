@@ -25,17 +25,30 @@ if [ "$PRIMARY_SECRET" != "+" ]; then
     exit 1
 fi
 
-# 2. Collect all non-revoked subkeys.
+# 2. Collect all non-revoked subkeys with their secret status.
 # '*' is not used because it skips subkeys that have already expired.
-mapfile -t SUBKEY_FPRS < <(
-    gpg --with-colons --with-subkey-fingerprints --list-keys "$GPG_FPR" |
-    awk -F: '$1 == "sub" { want = ($2 != "r") } $1 == "fpr" && want { print $10; want = 0 }'
+mapfile -t SUBKEYS < <(
+    gpg --with-colons --with-subkey-fingerprints --list-secret-keys "$GPG_FPR" 2>/dev/null |
+    awk -F: '$1 == "ssb" { want = ($2 != "r"); secret = $15 } $1 == "fpr" && want { print $10, secret; want = 0 }'
 )
 
-if [ "${#SUBKEY_FPRS[@]}" -eq 0 ]; then
+if [ "${#SUBKEYS[@]}" -eq 0 ]; then
     echo "Error: No non-revoked subkeys found for $GPG_FPR."
     exit 1
 fi
+
+# The subkey secrets are exported back to the USB below, so they must be
+# real keys, not stubs pointing to a card.
+SUBKEY_FPRS=()
+for entry in "${SUBKEYS[@]}"; do
+    read -r fpr secret <<< "$entry"
+    if [ "$secret" != "+" ]; then
+        echo "Error: Secret subkey $fpr is not available in $GNUPGHOME."
+        echo "Run 'make import-keys USB=...' first."
+        exit 1
+    fi
+    SUBKEY_FPRS+=("$fpr")
+done
 
 # 3. Extend expiration of all subkeys at once
 echo "=> Extending ${#SUBKEY_FPRS[@]} subkey(s) to expire in $EXPIRE..."
