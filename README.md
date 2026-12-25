@@ -47,9 +47,12 @@ make move-subkeys-to-card
 make cleanup
 ```
 
-On the daily-use PC, import the public key and the stubs. The stubs let gpg know that the secret subkeys are on the YubiKey; no secret key is copied to the PC.
+On the daily-use PC, import the public key and the stubs. The stubs let gpg know that the secret subkeys are on the YubiKey; no secret key is copied to the PC. Give `~/.gnupg` the same `scdaemon.conf` as the scripts first, so gpg and `ykman` can share the YubiKey (see [gpg_workarounds.md](gpg_workarounds.md)).
 
 ```bash
+mkdir -p -m 700 ~/.gnupg
+printf 'disable-ccid\npcsc-shared\n' >> ~/.gnupg/scdaemon.conf   # once; keeps existing settings
+gpgconf --kill scdaemon                                          # apply it
 make import-keys-to-host USB=/path/to/usb
 gpg --armor --export $GPG_FPR | xclip -sel clip # copy public key for GitHub / key server
 ```
